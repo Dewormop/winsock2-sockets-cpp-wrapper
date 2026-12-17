@@ -1,21 +1,10 @@
-#include <print>
-#include <string_view>
 #include <vector>
 #include <cstring>
-#include <expected>
-#include <bit>
 #include <cinttypes>
 
 #include "libraries/result_type/result_type.hpp"
 
 #ifdef _WIN64
-    #define SOCKET_WRAPPER_WINDOWS_OS
-#endif
-#ifdef __linux__
-    #define SOCKET_WRAPPER_LINUX_OS
-#endif
-
-#ifdef SOCKET_WRAPPER_WINDOWS_OS
     #include <winsock2.h>
 
     namespace Socket {
@@ -28,7 +17,7 @@
 
 #endif
 
-#ifdef SOCKET_WRAPPER_LINUX_OS
+#ifdef __linux__
     #include <sys/socket.h>
     #include <poll.h>
     #include <netinet/in.h>
@@ -49,6 +38,9 @@
 
 #endif
 
+#include "logger.hpp"
+#include "socket_address.hpp"
+
 namespace Socket {
     enum class Protocol {
         TCP = IPPROTO_TCP,
@@ -60,58 +52,13 @@ namespace Socket {
         Datagram = SOCK_DGRAM
     };
 
-    enum class AddressFamily {
-        IPv4 = AF_INET
-    };
-
-    using Port    = unsigned short;
     using IsAsync = bool;
 
-    using u32 = uint32_t;
     using i32 = int32_t;
 
     constexpr Size MAX_BUFFER_SIZE = 1 << 15;
 
-    struct Logger {
-        template<typename... Types>
-        constexpr void info(std::string_view format, std::string_view parameters, Types&&...);
-
-        template<typename... Types>
-        constexpr void warning(std::string_view format, std::string_view parameters, Types&&...);
-
-        template<typename... Types>
-        constexpr void debug(std::string_view format, std::string_view parameters, Types&&...);
-    };
-
-    template<AddressFamily>
-    struct Address {};
-
-    template<>
-    struct Address<AddressFamily::IPv4> : public in_addr {
-        constexpr Address() : in_addr{} {}
-        constexpr Address(unsigned long address) : is_host(false) { *std::bit_cast<u32*>(this) = address; }
-
-        Address(const char*      address) : is_host(true) { *std::bit_cast<u32*>(this) = inet_addr(address); }
-        Address(std::string_view address) : is_host(true) { *std::bit_cast<u32*>(this) = inet_addr(address.data()); }
-
-        bool is_host;
-    };
-
-    struct HostAddress {
-        std::string address;
-        Port        port;
-    };
-
-    template<AddressFamily>
-    struct SocketAddress {};
-
-    template<>
-    struct SocketAddress<AddressFamily::IPv4> : public sockaddr_in {
-        constexpr SocketAddress();
-        inline SocketAddress(Address<AddressFamily::IPv4>, Port port);
-
-        inline HostAddress get_address();
-    };
+    struct Error;
 
     struct Buffer {
         Size  size   = 0;
@@ -137,15 +84,15 @@ namespace Socket {
         constexpr bool is_valid()   { return !this->is_invalid(); }
         constexpr bool is_invalid() { return this->size == 0 | this->p_data == nullptr; }
     };
-
-    struct Error;
 };
 
-#ifdef SOCKET_WRAPPER_WINDOWS_OS
+#include "buffer.hpp"
+
+#ifdef _WIN64
     #include "windows/error.hpp"
 #endif
 
-#ifdef SOCKET_WRAPPER_LINUX_OS
+#ifdef __linux__
     #include "linux/error.hpp"
 #endif
 
@@ -262,11 +209,7 @@ namespace Socket {
     Logger logger;
 };
 
-#include "logger.hpp"
-#include "socket_address.hpp"
-#include "buffer.hpp"
-
-#ifdef SOCKET_WRAPPER_WINDOWS_OS
+#ifdef _WIN64
     namespace Socket {
         struct WSA_Library {
             WSAData wsa_data;
@@ -282,7 +225,7 @@ namespace Socket {
     #include "windows/functions.hpp"
 #endif
 
-#ifdef SOCKET_WRAPPER_LINUX_OS
+#ifdef __linux__
     #include "linux/functions.hpp"
 #endif
 

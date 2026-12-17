@@ -1,3 +1,48 @@
+#include <winsock2.h>
+#include <string_view>
+#include <string>
+#include <bit>
+#include <cinttypes>
+
+namespace Socket {
+    using Port = unsigned short;
+    using u32  = uint32_t;
+
+    enum class AddressFamily {
+        IPv4 = AF_INET
+    };
+
+    template<AddressFamily>
+    struct Address {};
+
+    template<>
+    struct Address<AddressFamily::IPv4> : public in_addr {
+        constexpr Address() : in_addr{} {}
+        constexpr Address(unsigned long address) : is_host(false) { *std::bit_cast<u32*>(this) = address; }
+
+        Address(const char*      address) : is_host(true) { *std::bit_cast<u32*>(this) = inet_addr(address); }
+        Address(std::string_view address) : is_host(true) { *std::bit_cast<u32*>(this) = inet_addr(address.data()); }
+
+        bool is_host;
+    };
+
+    struct HostAddress {
+        std::string address;
+        Port        port;
+    };
+
+    template<AddressFamily>
+    struct SocketAddress {};
+
+    template<>
+    struct SocketAddress<AddressFamily::IPv4> : public sockaddr_in {
+        constexpr SocketAddress();
+        inline SocketAddress(Address<AddressFamily::IPv4>, Port port);
+
+        inline HostAddress get_address();
+    };
+};
+
 constexpr Socket::SocketAddress<Socket::AddressFamily::IPv4>::SocketAddress() {
     this->sin_family = AF_INET;
     this->sin_addr   = {};
