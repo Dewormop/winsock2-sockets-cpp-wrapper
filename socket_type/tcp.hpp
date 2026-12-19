@@ -29,10 +29,8 @@ Socket::Result Socket::Socket<address_family, Socket::Protocol::TCP, socket_type
 
     Result result = ::Socket::bind(this->handle, this->socket_address);
 
-    if (result.is_invalid()) {
-        auto [address, port] = this->socket_address.get_address();
-        logger.warning("SOCKET TCP : FAILED TO BIND SOCKET", "ERROR: {} | ADDRESS: {}:{}", result.get_name(), address, port);
-    }
+    if (result.is_invalid())
+        logger.warning("SOCKET TCP : FAILED TO BIND SOCKET", "ERROR: {} | ADDRESS: {}:{}", result.get_name(), this->socket_address.get_address(), this->socket_address.get_port());
 
     return result;
 }
@@ -54,8 +52,7 @@ Socket::Result Socket::Socket<address_family, Socket::Protocol::TCP, socket_type
 
     if      (result.is_valid()) return Error::Success;
     else if (result.is_invalid() && result != Error::UnavailableResource && result != Error::IO_Pending) {
-        auto [address, port] = this->socket_address.get_address();
-        logger.warning("SOCKET TCP : FAILED TO CONNECT", "ERROR: {} | TO ADDRESS: {}:{}", result.get_name(), address, port);
+        logger.warning("SOCKET TCP : FAILED TO CONNECT", "ERROR: {} | TO ADDRESS: {}:{}", result.get_name(), this->socket_address.get_address(), this->socket_address.get_port());
         return result;
     }
 

@@ -17,18 +17,15 @@ namespace Socket {
 
     template<>
     struct Address<AddressFamily::IPv4> : public in_addr {
-        constexpr Address() : in_addr{} {}
+        constexpr Address() : in_addr{}, is_host(false) {}
         constexpr Address(unsigned long address) : is_host(false) { *std::bit_cast<u32*>(this) = address; }
 
         Address(const char*      address) : is_host(true) { *std::bit_cast<u32*>(this) = inet_addr(address); }
         Address(std::string_view address) : is_host(true) { *std::bit_cast<u32*>(this) = inet_addr(address.data()); }
 
-        bool is_host;
-    };
+        std::string get_address() { return inet_ntoa(*this); }
 
-    struct HostAddress {
-        std::string address;
-        Port        port;
+        bool is_host;
     };
 
     template<AddressFamily>
@@ -37,9 +34,10 @@ namespace Socket {
     template<>
     struct SocketAddress<AddressFamily::IPv4> : public sockaddr_in {
         constexpr SocketAddress();
-        inline SocketAddress(Address<AddressFamily::IPv4>, Port port);
+        SocketAddress(Address<AddressFamily::IPv4>, Port port);
 
-        inline HostAddress get_address();
+        std::string get_address();
+        Port        get_port();
     };
 };
 
@@ -55,9 +53,10 @@ Socket::SocketAddress<Socket::AddressFamily::IPv4>::SocketAddress(Address<Addres
     this->sin_port   = address.is_host ? htons(port) : port;
 }
 
-Socket::HostAddress Socket::SocketAddress<Socket::AddressFamily::IPv4>::get_address() {
-    return HostAddress {
-        .address = inet_ntoa(this->sin_addr),
-        .port    = ntohs(this->sin_port)
-    };
+std::string Socket::SocketAddress<Socket::AddressFamily::IPv4>::get_address() {
+    return inet_ntoa(this->sin_addr);
+}
+
+Socket::Port Socket::SocketAddress<Socket::AddressFamily::IPv4>::get_port() {
+    return ntohs(this->sin_port);
 }
