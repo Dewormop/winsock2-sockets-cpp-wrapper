@@ -1,4 +1,13 @@
-#include <winsock2.h>
+#ifdef _WIN64
+    #include <winsock2.h>
+    #include <ws2ipdef.h>
+#endif
+
+#ifdef __linux__
+    #include <netinet/in.h>
+    #include <arpa/inet.h>
+#endif
+
 #include <string_view>
 #include <string>
 #include <bit>
