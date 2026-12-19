@@ -53,7 +53,7 @@ struct Socket::Error {
 };
 
 template<>
-constexpr std::string_view ResultType<Socket::Error::Type, Socket::Size, Socket::Error::Success>::get_name() const {
+constexpr std::string_view ResultType<Socket::Error::Type, Socket::Error::Success, Socket::Size>::get_name() const {
     switch (static_cast<Socket::Error::Type>(this->get_value())) {
         case Socket::Error::Timeout: return "Timeout";
         case Socket::Error::Success: return "Success";
