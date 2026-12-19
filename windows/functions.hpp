@@ -41,6 +41,8 @@ Socket::Result Socket::set_io_mode(Handle handle, i32 mode, u32 option) {
 
 template<>
 struct Socket::Option::Value<Socket::Option::Error> { Result result; };
+template<>
+struct Socket::Option::Value<Socket::Option::UnicastInterface> { DWORD interface_index; };
 
 template<Socket::Option::Type type>
 Socket::GetOptionReturnValue<type> Socket::get_option(Handle handle, Level level) {
@@ -52,6 +54,15 @@ Socket::GetOptionReturnValue<type> Socket::get_option(Handle handle, Level level
     if (output.result == Error::GenericError) output.result = WSAGetLastError();
 
     return output;
+}
+
+template<Socket::Option::Type type>
+Socket::Result Socket::set_option(Handle handle, Level level, Option::Value<type> option) {
+    Result result = setsockopt(handle, static_cast<int>(level), static_cast<int>(type), reinterpret_cast<const char*>(&option), sizeof(option));
+
+    if (result == Error::GenericError) result = WSAGetLastError();
+
+    return result;
 }
 
 Socket::OptionalResult Socket::receive(Handle handle, void* p_data, Size size, int flags) {

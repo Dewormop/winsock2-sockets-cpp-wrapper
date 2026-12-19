@@ -3,6 +3,7 @@
 #include <cinttypes>
 
 #include "libraries/result_type/result_type.hpp"
+#include <ws2ipdef.h>
 
 #ifdef _WIN64
     #include <winsock2.h>
@@ -185,12 +186,14 @@ namespace Socket {
     inline Result set_io_mode(Handle, i32 mode, u32 option);
 
     enum class Level {
-        Socket = SOL_SOCKET
+        Socket = SOL_SOCKET,
+        IP     = IPPROTO_IP
     };
 
     struct Option {
         enum Type {
-            Error = SO_ERROR
+            Error            = SO_ERROR,
+            UnicastInterface = IP_MULTICAST_IF
         };
 
         template<Type> struct Value {};
@@ -205,6 +208,9 @@ namespace Socket {
 
     template<Option::Type type>
     inline GetOptionReturnValue<type> get_option(Handle, Level);
+
+    template<Option::Type type>
+    inline Result set_option(Handle, Level, Option::Value<type>);
 
     Logger logger;
 };
