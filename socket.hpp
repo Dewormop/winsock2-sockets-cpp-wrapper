@@ -3,10 +3,10 @@
 #include <cinttypes>
 
 #include "libraries/result_type/result_type.hpp"
-#include <ws2ipdef.h>
 
 #ifdef _WIN64
     #include <winsock2.h>
+    #include <ws2ipdef.h>
 
     namespace Socket {
         using Handle       = SOCKET;
